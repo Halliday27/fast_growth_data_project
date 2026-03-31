@@ -1,0 +1,4 @@
+order_id,order_date,customer_id,product_id,quantity,unit_price
+5001,2025-02-01,1,101,1,25.99
+5002,2025-02-01,2,103,2,12.00
+5003,2025-02-01,3,104,3,5.25
