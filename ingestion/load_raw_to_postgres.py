@@ -18,7 +18,7 @@ import duckdb
 import psycopg2
 from psycopg2 import sql
 
-from ingestion.config import load_settings
+from ingestion.config import load_settings 
 
 logging.basicConfig(
     level=logging.INFO,

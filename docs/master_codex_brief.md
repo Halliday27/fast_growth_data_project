@@ -20,8 +20,7 @@ raw CSV files
 → validation checks
 → PostgreSQL raw schema
 → dbt staging
-→ dbt intermediate
-→ dbt marts
+→ dbt intermediate 
 → Airflow orchestration
 → docs and tests
 ```

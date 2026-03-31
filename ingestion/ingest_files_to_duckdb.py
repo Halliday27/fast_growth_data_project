@@ -16,7 +16,7 @@ if __package__ is None or __package__ == "":
 import duckdb
 
 from ingestion.config import load_settings
-from ingestion.utils import ensure_parent_dir, table_row_count
+from ingestion.utils import ensure_parent_dir, table_row_count 
 
 logging.basicConfig(
     level=logging.INFO,
