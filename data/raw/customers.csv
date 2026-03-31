@@ -1,0 +1,5 @@
+customer_id,first_name,last_name,email,signup_date
+1,Ava,Johnson,ava.johnson@example.com,2025-01-05
+2,Liam,Smith,liam.smith@example.com,2025-01-10
+3,Noah,Brown,noah.brown@example.com,2025-01-20
+4,Emma,Davis,emma.davis@example.com,2025-02-01
