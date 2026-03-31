@@ -20,8 +20,8 @@ A beginner-friendly local data engineering project showing a layered pipeline:
 1. Create virtualenv and install deps:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+py -m venv .venv
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
@@ -35,6 +35,16 @@ docker compose up -d postgres
 
 ```bash
 cp .env.example .env
+```
+
+If you are using the local Postgres connection below, make sure `.env` contains:
+
+```env
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5433
+POSTGRES_DB=dbt_project
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=5455
 ```
 
 4. Run pipeline scripts step-by-step:

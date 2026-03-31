@@ -33,8 +33,8 @@ def load_settings() -> Settings:
         orders_dir=raw_dir / "orders",
         duckdb_path=duckdb_path,
         postgres_host=os.getenv("POSTGRES_HOST", "localhost"),
-        postgres_port=int(os.getenv("POSTGRES_PORT", "5432")),
-        postgres_db=os.getenv("POSTGRES_DB", "order_analytics"),
-        postgres_user=os.getenv("POSTGRES_USER", "order_user"),
-        postgres_password=os.getenv("POSTGRES_PASSWORD", "order_password"),
+        postgres_port=int(os.getenv("POSTGRES_PORT", "5433")),
+        postgres_db=os.getenv("POSTGRES_DB", "dbt_project"),
+        postgres_user=os.getenv("POSTGRES_USER", "postgres"),
+        postgres_password=os.getenv("POSTGRES_PASSWORD", "5455"),
     )

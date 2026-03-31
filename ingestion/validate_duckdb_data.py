@@ -6,11 +6,22 @@ Usage:
 
 from __future__ import annotations
 
+import logging
+from pathlib import Path
 import sys
+
+if __package__ is None or __package__ == "":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 from ingestion.config import load_settings
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
+)
+logger = logging.getLogger(__name__)
 
 CHECKS: list[tuple[str, str]] = [
     (
@@ -58,26 +69,36 @@ def main() -> None:
 
     import duckdb
 
-    with duckdb.connect(str(settings.duckdb_path)) as con:
-        for check_name, query in CHECKS:
-            issue_count = con.execute(query).fetchone()[0]
-            status = "PASS" if issue_count == 0 else "FAIL"
-            print(f"[{status}] {check_name}: {issue_count} issue(s)")
-            if issue_count > 0:
-                failures.append((check_name, issue_count))
+    try:
+        with duckdb.connect(str(settings.duckdb_path)) as con:
+            for check_name, query in CHECKS:
+                issue_count = con.execute(query).fetchone()[0]
+                status = "PASS" if issue_count == 0 else "FAIL"
+                
+                if status == "PASS":
+                     logger.info(f"[{status}] {check_name}: {issue_count} issue(s)")
+                else:
+                     logger.warning(f"[{status}] {check_name}: {issue_count} issue(s)")
+                
+                if issue_count > 0:
+                    failures.append((check_name, issue_count))
 
-    print("\nValidation summary")
-    print("------------------")
-    print(f"Total checks: {len(CHECKS)}")
-    print(f"Failed checks: {len(failures)}")
+        logger.info("\nValidation summary")
+        logger.info("------------------")
+        logger.info(f"Total checks: {len(CHECKS)}")
+        logger.info(f"Failed checks: {len(failures)}")
 
-    if failures:
-        print("\nData validation failed. Blocking downstream load.")
-        for name, count in failures:
-            print(f"- {name}: {count}")
+        if failures:
+            logger.error("\nData validation failed. Blocking downstream load.")
+            for name, count in failures:
+                logger.error(f"- {name}: {count}")
+            sys.exit(1)
+
+        logger.info("All checks passed. Safe to proceed.")
+
+    except Exception as e:
+        logger.error(f"Failed to validate data in DuckDB: {e}")
         sys.exit(1)
-
-    print("All checks passed. Safe to proceed.")
 
 
 if __name__ == "__main__":

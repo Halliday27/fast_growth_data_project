@@ -6,12 +6,24 @@ Usage:
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
+import sys
+
+if __package__ is None or __package__ == "":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import duckdb
 
 from ingestion.config import load_settings
 from ingestion.utils import ensure_parent_dir, table_row_count
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
+)
+logger = logging.getLogger(__name__)
 
 
 def _glob_order_files(orders_dir: Path) -> list[str]:
@@ -27,46 +39,61 @@ def main() -> None:
 
     customers_path = settings.raw_dir / "customers.csv"
     products_path = settings.raw_dir / "products.csv"
-    orders_files = _glob_order_files(settings.orders_dir)
+    
+    try:
+        orders_files = _glob_order_files(settings.orders_dir)
+    except FileNotFoundError as e:
+        logger.error(e)
+        sys.exit(1)
 
     if not customers_path.exists() or not products_path.exists():
-        raise FileNotFoundError("Expected customers.csv and products.csv in data/raw")
+        logger.error("Expected customers.csv and products.csv in data/raw")
+        sys.exit(1)
 
-    with duckdb.connect(str(settings.duckdb_path)) as con:
-        # Idempotent loads: always rebuild tables from raw files.
-        con.execute("DROP TABLE IF EXISTS customers_raw")
-        con.execute("DROP TABLE IF EXISTS products_raw")
-        con.execute("DROP TABLE IF EXISTS orders_raw")
+    try:
+        with duckdb.connect(str(settings.duckdb_path)) as con:
+            # Idempotent loads: always rebuild tables from raw files.
+            logger.info("Dropping existing tables...")
+            con.execute("DROP TABLE IF EXISTS customers_raw")
+            con.execute("DROP TABLE IF EXISTS products_raw")
+            con.execute("DROP TABLE IF EXISTS orders_raw")
 
-        con.execute(
-            """
-            CREATE TABLE customers_raw AS
-            SELECT * FROM read_csv_auto(?, header = true)
-            """,
-            [str(customers_path)],
-        )
+            logger.info("Ingesting customers...")
+            con.execute(
+                """
+                CREATE TABLE customers_raw AS
+                SELECT * FROM read_csv_auto(?, header = true)
+                """,
+                [str(customers_path)],
+            )
 
-        con.execute(
-            """
-            CREATE TABLE products_raw AS
-            SELECT * FROM read_csv_auto(?, header = true)
-            """,
-            [str(products_path)],
-        )
+            logger.info("Ingesting products...")
+            con.execute(
+                """
+                CREATE TABLE products_raw AS
+                SELECT * FROM read_csv_auto(?, header = true)
+                """,
+                [str(products_path)],
+            )
 
-        order_files_sql = "[" + ", ".join(f"'{f}'" for f in orders_files) + "]"
-        con.execute(
-            f"""
-            CREATE TABLE orders_raw AS
-            SELECT * FROM read_csv_auto({order_files_sql}, header = true)
-            """
-        )
+            logger.info("Ingesting orders...")
+            order_files_sql = "[" + ", ".join(f"'{f}'" for f in orders_files) + "]"
+            con.execute(
+                f"""
+                CREATE TABLE orders_raw AS
+                SELECT * FROM read_csv_auto({order_files_sql}, header = true)
+                """
+            )
 
-        print("DuckDB ingestion complete:")
-        print(f"- customers_raw: {table_row_count(con, 'customers_raw')} rows")
-        print(f"- products_raw:  {table_row_count(con, 'products_raw')} rows")
-        print(f"- orders_raw:    {table_row_count(con, 'orders_raw')} rows")
-        print(f"DuckDB file: {settings.duckdb_path}")
+            logger.info("DuckDB ingestion complete:")
+            logger.info(f"- customers_raw: {table_row_count(con, 'customers_raw')} rows")
+            logger.info(f"- products_raw:  {table_row_count(con, 'products_raw')} rows")
+            logger.info(f"- orders_raw:    {table_row_count(con, 'orders_raw')} rows")
+            logger.info(f"DuckDB file: {settings.duckdb_path}")
+
+    except Exception as e:
+        logger.error(f"Failed to ingest data into DuckDB: {e}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
